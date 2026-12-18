@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام تقارير تشغيل المصنع</title>
+<style>
+:root{--g:#155b43;--bg:#f4f7f5;--line:#d8e2dc;--txt:#1f2b24;--muted:#65736b;--accent:#e9f3ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:Tahoma,Arial,sans-serif;line-height:1.6}
+header{background:var(--g);color:#fff;padding:18px 15px;text-align:center}.wrap{max-width:950px;margin:auto;padding:0 13px}
+h1{font-size:22px;margin:0}header p{font-size:13px;margin:5px 0 0}.developer-tag{font-size:11px;color:#b8e2cb;margin-top:4px}
+main{padding:12px 0 40px}.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;margin-bottom:13px}
+h2{font-size:17px;color:var(--g);margin:0 0 12px}.sub{font-size:14px;margin:14px 0 8px;color:#2c7a5e;border-bottom:1px solid #e1ebe5;padding-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:12px;font-weight:bold;margin-bottom:4px}
+input,select,textarea{display:block;width:100%;min-width:0;border:1px solid #cbd8cf;border-radius:8px;padding:10px;font:inherit;font-size:14px;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:2px solid #9bc9ad;border-color:var(--g)}
+input[type=time]{direction:ltr;text-align:right;min-height:44px}textarea{min-height:85px;resize:vertical}
+.item{border:1px solid var(--line);border-radius:10px;padding:11px;margin:9px 0;background:#fcfdfc}
+.itemhead{display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:13px;margin-bottom:8px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.full{grid-column:1/-1}
+button{border:0;border-radius:9px;padding:11px 13px;font:inherit;font-weight:bold;cursor:pointer}
+.add{background:var(--accent);color:var(--g);width:100%;margin-top:5px}.del{background:#fff0ef;color:#a43d35;padding:5px 9px;font-size:12px}
+.primary{background:var(--g);color:#fff}.soft{background:#e9efeb;color:var(--g)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.note{font-size:12px;color:var(--muted);margin:6px 0}
+#result{min-height:320px;white-space:pre-wrap;background:#f9fbf9;font-family:monospace;font-size:13px;direction:rtl}
+.section-switcher{display:flex;justify-content:center;gap:10px;margin:-18px auto 12px;max-width:420px;position:relative;z-index:2;padding:0 12px}
+.tab-btn{flex:1;padding:12px 10px;font-size:15px;font-weight:bold;border:2px solid var(--g);background:#fff;color:var(--g);border-radius:10px;cursor:pointer}
+.tab-btn.active{background:var(--g);color:#fff}
+.inner-tabs{display:flex;gap:7px;overflow-x:auto;padding:5px 1px 12px;margin-bottom:8px;scrollbar-width:thin}
+.inner-tab{white-space:nowrap;background:#e8efea;color:#315c48;border:1px solid #d2e0d7;padding:9px 13px;font-size:13px}
+.inner-tab.active{background:#155b43;color:white;border-color:#155b43}
+.sub-inner-tabs{margin:4px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sub-inner-tabs .inner-tab{background:#f2f6f3;color:#315c48}.sub-inner-tabs .inner-tab.active{background:#dcebe2;color:#164f3a;border-color:#9dbbaa}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.checkbox-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:8px}
+.checkbox-item{display:flex;align-items:center;gap:6px;background:#f8faf8;padding:8px 10px;border:1px solid #d8e2dc;border-radius:7px;font-size:13px;cursor:pointer}
+.checkbox-item input{width:18px;height:18px;accent-color:var(--g)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+@media(max-width:560px){.grid,.fields,.actions{grid-template-columns:1fr}.checkbox-grid{grid-template-columns:1fr}.section-switcher{margin-top:-12px}}
+
+.auth-wrap{max-width:520px;margin:22px auto;padding:0 13px}.auth-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 4px 18px rgba(20,70,45,.05)}
+.auth-card h2{margin-bottom:8px}.auth-card input{margin:6px 0 12px}.auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.auth-msg{padding:10px;border-radius:8px;background:#f1f6f2;color:#315c48;font-size:13px;margin-top:10px;white-space:pre-wrap}.auth-msg.error{background:#fff0ef;color:#a43d35}.hidden{display:none!important}.userbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.admin-table{width:100%;border-collapse:collapse;font-size:13px}.admin-table th,.admin-table td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}.admin-table th{color:var(--g)}.status-pending{color:#9a6500}.status-approved{color:#167447}.status-rejected{color:#a43d35}
+
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>نظام إعداد تقارير تشغيل المصنع</h1><p>إدخال منظم ·· تقرير جاهز للواتساب</p><div class="developer-tag">إعداد م/ محمد شريف</div></div></header>
+<section id="authArea" class="auth-wrap">
+  <div class="auth-card" id="loginCard">
+    <h2>تسجيل الدخول</h2><p class="note">أدخل اسم المستخدم وكلمة المرور للوصول إلى نظام التقارير.</p>
+    <label for="loginUsername">اسم المستخدم</label><input id="loginUsername" autocomplete="username" placeholder="اسم المستخدم">
+    <label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+    <button class="primary" id="loginBtn" style="width:100%">دخول</button>
+    <p class="note">ليس لديك حساب؟ <button type="button" class="soft" id="showRegister" style="padding:5px 9px">إنشاء حساب جديد</button></p>
+    <div id="loginMsg" class="auth-msg hidden"></div>
+  </div>
+  <div class="auth-card hidden" id="registerCard">
+    <h2>إنشاء حساب مستخدم</h2><p class="note">بعد التسجيل سيظل الحساب بانتظار موافقة المسؤول قبل استخدام التقارير.</p>
+    <label for="regUsername">اسم المستخدم</label><input id="regUsername" autocomplete="username" minlength="3" maxlength="24" placeholder="3 إلى 24 حرفًا أو رقمًا، دون مسافات">
+    <label for="regPassword">كلمة المرور</label><input id="regPassword" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل">
+    <label for="regPassword2">تأكيد كلمة المرور</label><input id="regPassword2" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور">
+    <div class="auth-actions"><button class="primary" id="registerBtn">إنشاء الحساب</button><button class="soft" id="showLogin">العودة للدخول</button></div>
+    <div id="registerMsg" class="auth-msg hidden"></div>
+  </div>
+  <div class="auth-card hidden" id="pendingCard">
+    <h2>حسابك قيد المراجعة</h2><p>تم إنشاء الحساب بنجاح، لكنه لم يحصل على موافقة المسؤول بعد. يمكنك العودة لاحقًا لتسجيل الدخول.</p>
+    <button class="soft" id="pendingLogout">تسجيل الخروج</button>
+  </div>
+  <div class="auth-card hidden" id="rejectedCard">
+    <h2>لم تتم الموافقة على الحساب</h2><p>يرجى التواصل مع مسؤول النظام إذا كنت تعتقد أن ذلك حدث بالخطأ.</p>
+    <button class="soft" id="rejectedLogout">تسجيل الخروج</button>
+  </div>
+</section>
+<div id="appShell" class="hidden">
+<div class="wrap userbar" style="padding-top:10px"><span id="welcomeUser" class="note"></span><div style="display:flex;gap:7px;flex-wrap:wrap"><button id="openAdmin" class="soft hidden" type="button">لوحة المسؤول</button><button id="logoutBtn" class="soft" type="button">تسجيل الخروج</button></div></div>
+<section id="adminPanel" class="wrap hidden">
+ <div class="card"><div class="userbar"><h2>لوحة إدارة الحسابات</h2><button id="closeAdmin" class="soft" type="button">إغلاق</button></div>
+ <p class="note">راجع طلبات التسجيل ووافق على الحسابات أو ارفضها. سجل الدخول يعرض وقت الدخول واسم الحساب فقط.</p>
+ <div id="adminMessage" class="auth-msg hidden"></div><div id="usersTableWrap">جارٍ تحميل الحسابات...</div>
+ <h2 style="margin-top:18px">سجل الدخول</h2><div id="logsTableWrap">جارٍ تحميل السجل...</div>
+ </div>
+</section>
+<div class="section-switcher">
+<button type="button" class="tab-btn active" id="tabManufacturing" onclick="switchSection('manufacturing')">⚙️ قسم التصنيع</button>
+<button type="button" class="tab-btn" id="tabPackaging" onclick="switchSection('packaging')">📦 قسم التعبئة</button>
+</div>
+<main class="wrap">
+<section class="card">
+<h2>بيانات اليوم والوردية</h2>
+<div class="grid">
+<div><label for="day">تاريخ يوم الإنتاج</label><input id="day" type="date"></div>
+<div><label for="shift">الوردية</label><select id="shift"><option value="الأولى">الوردية الأولى</option><option value="الثانية">الوردية الثانية</option><option value="الثالثة">الوردية الثالثة</option></select></div>
+<div><label for="engineer">مسؤول / مهندس الوردية</label><input id="engineer" list="engineersList" placeholder="اختر المهندس أو اكتبه"></div>
+<div><label for="currentSection">القسم الحالي</label><select id="currentSection" disabled><option value="التصنيع">قسم التصنيع</option><option value="التعبئة">قسم التعبئة</option></select></div>
+</div><p class="note">اختر القسم من أعلى الصفحة، ثم تنقل بين التبويبات الخاصة به.</p>
+</section>
+
+<div id="manufacturingBlock">
+<nav class="inner-tabs" id="mTabs">
+<button class="inner-tab active" data-panel="m_lines">الخطوط والأنفاق</button><button class="inner-tab" data-panel="m_production">الاستلام والتصنيع</button><button class="inner-tab" data-panel="m_faults">الأعطال</button><button class="inner-tab" data-panel="m_stock">الخام المتبقي</button><button class="inner-tab" data-panel="m_wash">الغسيل والجودة</button><button class="inner-tab" data-panel="m_attendance">الحضور</button>
+</nav>
+<section class="tab-panel active" id="m_lines"><div class="card"><h2>حالة الخطوط والأنفاق عند الاستلام والتسليم</h2><div id="m_lineRows"></div><button class="add" onclick="addRow('m_lineRows','m_line')">＋ إضافة خط / نفق</button></div></section>
+<section class="tab-panel" id="m_production"><div class="card"><h2>الاستلام والتصنيع والتجهيز</h2>
+<nav class="inner-tabs sub-inner-tabs" id="mProductionTabs">
+<button type="button" class="inner-tab active" data-panel="m_receivingSub">الخامات المستلمة</button>
+<button type="button" class="inner-tab" data-panel="m_madeSub">الإنتاج / التصنيع</button>
+<button type="button" class="inner-tab" data-panel="m_prepSub">التدريج / النقع / التجهيز</button>
+</nav>
+<section class="tab-panel active" id="m_receivingSub"><h3 class="sub">الخامات المستلمة</h3><div id="m_receivedRows"></div><button class="add" onclick="addRow('m_receivedRows','m_quantity')">＋ إضافة خامة مستلمة</button></section>
+<section class="tab-panel" id="m_madeSub"><h3 class="sub">التصنيع / الإنتاج</h3><div id="m_madeRows"></div><button class="add" onclick="addRow('m_madeRows','m_quantity')">＋ إضافة منتج مُصنّع</button></section>
+<section class="tab-panel" id="m_prepSub"><h3 class="sub">التدريج والتجهيز ونقع البسلة</h3><div id="m_prepRows"></div><button class="add" onclick="addRow('m_prepRows','m_prep')">＋ إضافة عملية تجهيز / نقع</button></section>
+</div></section>
+<section class="tab-panel" id="m_faults"><div class="card"><h2>الأعطال والتوقفات</h2><div id="m_faultRows"></div><button class="add" onclick="addRow('m_faultRows','m_fault')">＋ إضافة عطل / توقف</button></div></section>
+<section class="tab-panel" id="m_stock"><div class="card"><h2>الخام المتبقي وموقعه</h2><div id="m_stockRows"></div><button class="add" onclick="addRow('m_stockRows','m_stock')">＋ إضافة رصيد خام متبقٍ</button></div></section>
+<section class="tab-panel" id="m_wash"><div class="card"><h2>الغسيل والتسليم للجودة</h2><div id="m_washRows"></div><button class="add" onclick="addRow('m_washRows','m_wash')">＋ إضافة خط تم غسيله / تسليمه</button><div class="grid" style="margin-top:12px"><div><label for="m_quality">حالة التسليم للجودة العامة</label><select id="m_quality"><option value="">غير محدد</option><option>تم التسليم للجودة</option><option>بانتظار استلام الجودة</option><option>توجد ملاحظات من الجودة</option><option>لم يتم التسليم</option></select></div><div><label for="m_notes">ملاحظات عامة</label><textarea id="m_notes" placeholder="ملاحظات أو تعليمات للوردية التالية..."></textarea></div></div></div></section>
+<section class="tab-panel" id="m_attendance"><div class="card"><h2>حضور وردية التصنيع</h2><div id="m_attendanceContainer" class="checkbox-grid"></div><label style="margin-top:15px" for="m_customAttendees">إضافة أسماء أخرى</label><textarea id="m_customAttendees" placeholder="اكتب الأسماء وافصل بينها بفاصلة أو سطر جديد"></textarea></div></section>
+</div>
+
+<div id="packagingBlock" style="display:none">
+<nav class="inner-tabs" id="pTabs">
+<button class="inner-tab active" data-panel="p_orders">تشغيل الماكينات وأوامر الشغل</button><button class="inner-tab" data-panel="p_faults">الأعطال والتوقفات</button><button class="inner-tab" data-panel="p_wash">الغسيل والتجهيز</button><button class="inner-tab" data-panel="p_labor">العمال وحركتهم</button><button class="inner-tab" data-panel="p_attendance">الحضور</button>
+</nav>
+<section class="tab-panel active" id="p_orders"><div class="card"><h2>خطوط التعبئة وأوامر التشغيل</h2><p class="note">أضف سجلًا مستقلًا لكل منتج أو أمر شغل؛ يمكن تكرار الماكينة لإضافة أكثر من أمر عليها.</p><div id="p_lineRows"></div><button class="add" onclick="addRow('p_lineRows','p_line')">＋ إضافة منتج / أمر شغل</button></div></section>
+<section class="tab-panel" id="p_faults"><div class="card"><h2>أعطال وتوقفات التعبئة</h2><div id="p_faultRows"></div><button class="add" onclick="addRow('p_faultRows','p_fault')">＋ إضافة عطل / توقف</button></div></section>
+<section class="tab-panel" id="p_wash"><div class="card"><h2>غسيل وتجهيز ماكينات التعبئة</h2><div id="p_washRows"></div><button class="add" onclick="addRow('p_washRows','p_wash')">＋ إضافة عملية غسيل / تعقيم</button></div></section>
+<section class="tab-panel" id="p_labor"><div class="card"><h2>إحصائيات وحركة العمالة بالوردية</h2><div class="grid"><div><label for="p_startWorkers">عدد العمال بداية الوردية</label><input id="p_startWorkers" type="number" min="0"></div><div><label for="p_nightWorkers">عدد عمال السهرة</label><input id="p_nightWorkers" type="number" min="0"></div><div><label for="p_handWorkers">عمال (هاند + مستلزمات + تسجيل)</label><input id="p_handWorkers" placeholder="مثال: 1 عامل"></div><div><label for="p_metalWorkers">عمال التمرا / الميتال</label><input id="p_metalWorkers" placeholder="مثال: 3 عمال للميتال"></div></div><label style="margin-top:12px" for="p_laborNotes">تفاصيل وتوقيتات حركة العمالة</label><textarea id="p_laborNotes" placeholder="مثال: دخول 5 عمال الساعة 9:40م، ودخول 7 عمال الساعة 10:55م"></textarea></div></section>
+<section class="tab-panel" id="p_attendance"><div class="card"><h2>حضور وردية التعبئة</h2><div id="p_attendanceContainer" class="checkbox-grid"></div><label style="margin-top:15px" for="p_customAttendees">إضافة أسماء أخرى</label><textarea id="p_customAttendees" placeholder="اكتب الأسماء وافصل بينها بفاصلة أو سطر جديد"></textarea></div></section>
+</div>
+
+<section class="card"><h2>التقرير النهائي</h2><div class="actions"><button type="button" class="primary" id="generate">إنشاء / تحديث التقرير</button><button type="button" class="soft" id="reset">مسح بيانات القسم الحالي</button></div><label for="result" style="margin-top:12px">معاينة التقرير (جاهز للنسخ والواتساب)</label><textarea id="result" readonly placeholder="اضغط إنشاء التقرير لعرض النص هنا"></textarea><div class="actions"><button type="button" class="primary" id="copy">نسخ التقرير</button><button type="button" class="soft" id="share">مشاركة عبر واتساب</button></div></section>
+<footer>إعداد م/ محمد شريف · يعمل محليًا بالكامل دون الحاجة للاتصال بالإنترنت.</footer>
+</main>
+</div>
+
+<datalist id="engineersList"><option value="م/ محمد شريف"><option value="م/ أحمد علي"><option value="م/ رضا جعفر"><option value="م/ أحمد أبوشادي"><option value="م/ مصطفى زيدان"><option value="م/ عمر رمضان"><option value="م/ محمد فريد"><option value="م/ سعد سامي"><option value="م/ محمود السيد"><option value="م/ عبدالله مصباح"><option value="م/ محمد رفعت"><option value="م/ عبدالعليم البنا"><option value="م/ عبدالسلام عبدالمنعم"><option value="م/ محمد مخلوف"><option value="م/ عبدالله الشتيوي"><option value="م/ فارس"></datalist>
+<datalist id="m_lineList"><option value="خط المتعدد نفق IQF(2)"><option value="خط المتعدد نفق IQF(1)"><option value="نفق Spiralخط الورقيات"><option value="فرن الباذنجان"><option value="خط الفراوله نفقspiral"><option value="خط الورقيات نفق IQF1"><option value="مسار الرمان نفق IQF(1)"></datalist>
+<datalist id="m_productList"><option value="فاصوليا"><option value="جزر"><option value="باذنجان"><option value=" جافة"><option value="رمان حب"><option value="جوافة"><option value="سبانخ"><option value="فراولة"></datalist>
+<datalist id="m_prepList"><option value="تدريج فراولة"><option value="نقع بسلة جافة"></datalist>
+<datalist id="m_machineList"><option value="خط المتعدد نفق IQF(2)"><option value="خط المتعدد نفق IQF(1)"><option value="نفق Spiralخط الورقيات"><option value="فرن الباذنجان"><option value="خط الفراوله نفقspiral"><option value="خط الورقيات نفق IQF1"><option value="مسار الرمان نفق IQF(1)"></datalist>
+<datalist id="m_placeList"><option value="صالة التغذية"><option value="على الرصيف"><option value="داخل الصالة"><option value="داخل الفرن"><option value="على رصيف الفرن"></datalist>
+<datalist id="p_lineList"><option value="اليدوي"><option value="اليدوي + التمرا"><option value="الآلي A"><option value="الآلي B"><option value="الآلي C"><option value="التمرا"><option value="الــMetal Detector"></datalist>
+<datalist id="p_productList"><option value="ملوخية جرين أيس"><option value="سبانخ هابي فارم"><option value="سبانخ هابي"><option value="خضار مشكل هابي فارم"><option value="خضار مشكل جرين أيس"><option value="خضار جرين أيس"><option value="خضار هابي فارم"><option value="فراولة بيري مارك"><option value="فراولة نيوبيري"><option value="بسلة هابي فارم"><option value="بسلة ساده جرين أيس"><option value="بامية زيرو هابي فارم"><option value="باذنجان جرين أيس"><option value="فاصوليا بيري مارك"></datalist>
+<datalist id="p_machineList"><option value="الماكينة الآلي A"><option value="الماكينة الآلي B"><option value="الماكينة الآلي C"><option value="التمرا"><option value="ريبون الطباعة"><option value="التايم بوكس"><option value="سير التغذية"><option value="سحب الرول"><option value="لحام الأكياس"><option value="تفلون اللحام"></datalist>
+<datalist id="p_washList"><option value="الآلي A"><option value="الآلي B"><option value="الآلي C"><option value="التمرا والترابيزات الخاصة بها"><option value="شطف وتعقيم ماكينة A"><option value="شطف وتعقيم ماكينة C"><option value="Bشطف وتعقيم ماكينة "></datalist>
+
+<script>
+(function(){
+"use strict";const $=id=>document.getElementById(id);let activeSection="manufacturing";
+const mPeople=["م/ محمد شريف","م/ أحمد علي","م/ رضا جعفر","م/ أحمد أبوشادي","م/ مصطفى زيدان","م/ عمر رمضان","م/ محمد فريد","م/ سعد سامي","م/ محمود السيد","م/ عبدالله مصباح","م/محمد زاهي","م/ محمد رفعت","أ/ نشات علي","أ/ محمد عزام","أ/ محمد مسعد","أ/ محمد الصاوي","أ/ مصطفي سعيد","أ/عماد محمد","أ/احمد لطفي","أ/حسام ابو الحديد","أ/حسام زيدان","أ/على محمد على","أ/ أحمد الشيخ","أ/احمد فشكل","أ/ اشرف سليمان","أ/ عبدالرحمن ياسر","أ/ اسماعيل مشحوت"];
+const pPeople=["م/ محمد شريف","م/ أحمد علي","م/ عبدالعليم البنا","م/ عبدالسلام عبدالمنعم","م/ محمد مخلوف","م/ عبدالله الشتيوي","م/ عبدالعليم البنا","م/ فارس التيلاوي","م/ عبد السلام","أ/ عمرو أحمد","أ/ السيد ابو المجد","أ/ عماد حبيب","أ/ محمد حمدي","أ/ ام محمد","هاني عمران","يوسف رجب"];
+window.switchSection=sec=>{activeSection=sec;const m=sec==="manufacturing";$("tabManufacturing").classList.toggle("active",m);$("tabPackaging").classList.toggle("active",!m);$("manufacturingBlock").style.display=m?"block":"none";$("packagingBlock").style.display=m?"none":"block";$("currentSection").value=m?"التصنيع":"التعبئة";};
+function setupTabs(navId){$(navId).addEventListener("click",e=>{const b=e.target.closest("button[data-panel]");if(!b)return;const nav=$(navId),parent=nav.parentElement;nav.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));parent.querySelectorAll(":scope > .tab-panel").forEach(p=>p.classList.toggle("active",p.id===b.dataset.panel));});}
+setupTabs("mTabs");setupTabs("pTabs");setupTabs("mProductionTabs");
+function attendance(id,arr){const c=$(id);arr.forEach(n=>{const l=document.createElement("label");l.className="checkbox-item";const i=document.createElement("input");i.type="checkbox";i.value=n;const s=document.createElement("span");s.textContent=n;l.append(i,s);c.append(l);});}
+attendance("m_attendanceContainer",mPeople);attendance("p_attendanceContainer",pPeople);
+const D={
+m_line:{title:"خط / نفق (تصنيع)",fields:[["name","اسم الخط / النفق","list","m_lineList","full"],["in","حالة الاستلام","select",["شغال","متوقف","جاهز للتشغيل","تحت الغسيل"]],["out","حالة التسليم","select",["شغال","متوقف","جاهز للتشغيل","تحت الغسيل"]],["start","وقت بدء التشغيل","time"],["stop","وقت التوقف","time"],["times","تفاصيل وملاحظات التشغيل","text","ملاحظات التشغيل","full"]]},
+m_quantity:{title:"بند كمية (استلام / تصنيع)",fields:[["name","اسم الخام / المنتج","list","m_productList","full"],["location","النفق / المسار","list","m_lineList"],["qty","الكمية","number"],["unit","الوحدة","select",["كجم","طن","برميل","عربية","دبابة","شفر","عدد"]],["note","ملاحظات إضافية","text","تفاصيل إضافية","full"]]},
+m_prep:{title:"عملية تجهيز / نقع / تدريج",fields:[["name","نوع العملية","list","m_prepList","full"],["qty","الكمية / الوزنة","number"],["unit","الوحدة","select",["كجم","طن","برميل","حوض"]],["barrels","عدد البراميل","number"],["chlorine","كمية الكلوروفيل (لتر)","number"],["note","ملاحظات الاستكمال","text","تفاصيل","full"]]},
+m_fault:{title:"عطل / توقف (تصنيع)",fields:[["machine","المعدة / الخط","list","m_machineList"],["start","من الساعة","time"],["end","إلى الساعة","time"],["duration","المدة (دقيقة)","number"],["reason","سبب العطل والتفاصيل","text","سبب العطل","full"]]},
+m_stock:{title:"رصيد خام متبقٍ",fields:[["name","اسم الخام","list","m_productList"],["qty","الكمية أو العدد","number"],["unit","الوحدة","select",["كجم","طن","عربية","دبابة","شفر","برميل"]],["place","مكان التواجد / الموقع","list","m_placeList","full"]]},
+m_wash:{title:"غسيل وتطهير وتسليم (تصنيع)",fields:[["name","الخط / المعدة","list","m_prepList"],["status","الحالة والتسليم","select",["تم الغسيل والتسليم للجودة","تم الغسيل في دورة ADF","تم الغسيل ورفعه دراي","تحت الغسيل","جاهز للتشغيل"]],["details","تفاصيل إضافية","text","اختياري","full"]]},
+p_line:{title:"خط تعبئة / أمر شغل (يمكن تكراره)",fields:[["lineName","اسم الخط / الماكينة","list","p_lineList"],["product","اسم المنتج","list","p_productList"],["orderNo","رقم أمر الشغل","text","مثال: 430/19"],["doneQty","الكراتين المنفذة","number"],["remQty","الكراتين المتبقية","number"],["isFinished","حالة أمر الشغل","select",["متبقي كراتين","تم الانتهاء منها","تم التشغيل فقط"]],["workers","عدد العمال للخط","number"],["startTime","وقت بدء التشغيل","time"],["endTime","وقت التوقف / الانتهاء","time"],["notes","ملاحظات التشغيل وأسباب التوقف","text","تفاصيل التشغيل والتحويل والتوقف","full"]]},
+p_fault:{title:"عطل / توقف خط التعبئة",fields:[["line","الماكينة / الخط","list","p_lineList"],["duration","مدة التوقف (بالدقائق)","number"],["start","وقت بداية التوقف","time"],["end","وقت نهاية التوقف","time"],["reason","سبب العطل والتفاصيل","text","سبب العطل","full"]]},
+p_wash:{title:"غسيل وتجهيز ماكينة تعبئة",fields:[["line","الماكينة / الخط","list","p_washList"],["status","الحالة","select",["تم الغسيل والتسليم للجودة وتعقيمها وجاهزة للعمل","تم الغسيل والتسليم للجودة","تم شطف وتعقيم وجاهزة للتشغيل","جاري الاستكمال بالوردية التالية"]],["notes","ملاحظات الغسيل والترابيزات","text","تفاصيل إضافية","full"]]}
+};
+window.addRow=(cid,kind)=>{const spec=D[kind],r=document.createElement("div");r.className="item";const h=document.createElement("div");h.className="itemhead";const t=document.createElement("span");t.textContent=spec.title;const del=document.createElement("button");del.type="button";del.className="del";del.textContent="حذف ×";del.onclick=()=>r.remove();h.append(t,del);r.append(h);const fs=document.createElement("div");fs.className="fields";spec.fields.forEach(([key,label,type,opts,cls])=>{const w=document.createElement("div");if(cls==="full")w.className="full";const l=document.createElement("label");l.textContent=label;w.append(l);let el;if(type==="select"){el=document.createElement("select");const z=document.createElement("option");z.value="";z.textContent="— اختر —";el.append(z);opts.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.append(o);});}else{el=document.createElement("input");el.type=type;if(type==="list"){el.setAttribute("list",opts);el.placeholder="اختر أو اكتب...";}if(type==="time")el.step="60";if(type==="number"){el.min="0";el.step="any";}if(type==="text")el.placeholder=opts||"";}el.dataset.key=key;w.append(el);fs.append(w);});r.append(fs);$(cid).append(r);};
+function rows(id){return Array.from($(id).querySelectorAll(".item")).map(r=>{const o={};r.querySelectorAll("[data-key]").forEach(e=>o[e.dataset.key]=e.value.trim());return o;}).filter(o=>Object.values(o).some(Boolean));}
+const v=id=>$(id).value.trim();const date=()=>{if(!v("day"))return"";const [y,m,d]=v("day").split("-");return `${d}/${m}/${y}`;};
+function checked(id){return Array.from(document.querySelectorAll(`#${id} input:checked`)).map(x=>x.value);}
+function extras(id){return v(id).split(/[,\n]+/).map(x=>x.trim()).filter(Boolean);}
+function make(){let s="",d=date(),shift=v("shift")||"الأولى";
+if(activeSection==="manufacturing"){
+s+="🔹بسم الله الرحمن الرحيم🔹\n"+`🔹تقرير الورديه ${shift}\n`+`🔹عن يوم ${d}\n\n`;
+const lines=rows("m_lineRows");if(lines.length){lines.forEach(x=>{if(!x.name)return;s+=`⬅️${x.name}\n`;let a=[];if(x.in)a.push(`تم استلام الخط ${x.in}`);if(x.start)a.push(`والتشغيل الساعة ${x.start}`);if(x.stop)a.push(`والتوقف الساعة ${x.stop}`);if(x.out)a.push(`والتسليم ${x.out}`);if(x.times)a.push(x.times);s+=`- ${a.join(" ")}\n\n`;});}
+const rec=rows("m_receivedRows");if(rec.length){s+="⬅️الاستلام\n";rec.forEach(x=>s+=`• ${x.name||"خام"} = ${x.qty||"0"} ${x.unit||"كجم"}${x.note?" ("+x.note+")":""}\n`);s+="\n";}
+const made=rows("m_madeRows");if(made.length){s+="⬅️التصنيع\n";made.forEach(x=>{if(x.location)s+=`🔹${x.location}\n`;s+=`- ${x.name||"منتج"} = ${x.qty||"0"} ${x.unit||"كجم"}${x.note?" ("+x.note+")":""}\n`;});s+="\n";}
+rows("m_prepRows").forEach(x=>{if(x.name&&x.name.includes("تدريج"))s+=`⬅️التدريج\n- تم تدريج ${x.qty||"0"} ${x.unit||"كجم"} ${x.name.replace("تدريج","").trim()}\n${x.note||""}\n\n`;else if(x.name&&x.name.includes("نقع"))s+=`⬅️نقع البسلة\n- تم نقع ${x.barrels?"عدد "+x.barrels+" برميل":""} ${x.name} بكمية ${x.qty||"0"} ${x.unit||"طن"}\n${x.chlorine?"- وكمية كلوروفيل "+x.chlorine+" لتر\n":""}${x.note||""}\n\n`;else s+=`⬅️${x.name||"تجهيز"}\n- الكمية: ${x.qty||"0"} ${x.unit||"كجم"}. ${x.note||""}\n\n`;});
+const faults=rows("m_faultRows");if(faults.length){s+="⬅️الأعطال والتوقفات\n";faults.forEach(x=>s+=`- توقف ${x.machine||"المعدة"} ${x.start&&x.end?`من الساعة ${x.start} إلى الساعة ${x.end}`:x.start?`الساعة ${x.start}`:""} ${x.duration?"("+x.duration+" دقيقة)":""} ${x.reason?"بسبب "+x.reason:""}\n`);s+="\n";}
+const stock=rows("m_stockRows");if(stock.length){s+="⬅️الخام المتبقي\n";stock.forEach(x=>s+=`- يوجد ${x.qty||""} ${x.unit||"كجم"} ${x.name||""} ${x.place||""}\n`);s+="\n";}
+const wash=rows("m_washRows");if(wash.length){s+="⬅️الغسيل\n";wash.forEach(x=>s+=`- ${x.name||"تم غسيل الخط"} (${x.status||"تم الغسيل"}) ${x.details||""}\n`);s+="\n";}
+if(v("m_quality"))s+=`- حالة التسليم للجودة: ${v("m_quality")}\n`;if(v("m_notes"))s+=`\nملاحظات الوردية:\n${v("m_notes")}\n`;
+let people=[...checked("m_attendanceContainer"),...extras("m_customAttendees")];if(v("engineer")||people.length){s+="\nحضور الوردية\n";if(v("engineer"))s+=v("engineer")+"\n";people.forEach(n=>{if(n!==v("engineer"))s+=`- ${n}\n`;});}
+}else{
+s+="*بسم الله الرحمن الرحيم*\n"+`*تقرير التعبئة الوردية ${shift}*\n`+`*${d}*\nـــــــــــــــــــــــــــــــــــــــ\n`;
+const lines=rows("p_lineRows");let current="";lines.forEach(x=>{if(x.lineName&&x.lineName!==current){current=x.lineName;s+=`*${current}*\n`;}else if(!x.lineName&&!current){current="خط التعبئة";s+=`*${current}*\n`;}
+if(x.product)s+=`• ${x.product}.\n`;if(x.orderNo)s+=`• أمر شغل ${x.orderNo}.\n`;if(x.doneQty)s+=`• تم عمل ${x.doneQty} كرتونة.\n`;if(x.isFinished==="تم الانتهاء منها")s+="• وتم الانتهاء منها.\n";else if(x.remQty)s+=`• متبقي ${x.remQty} كرتونة.\n`;if(x.startTime||x.endTime||x.notes){let p=[];if(x.startTime)p.push(`بداية التشغيل الساعة ${x.startTime}`);if(x.endTime)p.push(`حتى الساعة ${x.endTime}`);if(x.notes)p.push(x.notes);s+=`• ${p.join("، ")}.\n`;}if(x.workers)s+=`• عدد العمال = ${x.workers} عامل.\n`;s+="\n";});
+const faults=rows("p_faultRows");if(faults.length){s+="*الأعطال والتوقفات*\n";faults.forEach((x,i)=>s+=`${i+1}- توقف ${x.line||"الماكينة"} ${x.start&&x.end?`من ${x.start} إلى ${x.end}`:""} ${x.duration?"لمدة "+x.duration+" دقيقة":""} ${x.reason?"بسبب "+x.reason:""}.\n`);s+="ـــــــــــــــــــــــــــــــــــــــ\n";}
+const washes=rows("p_washRows");if(washes.length){s+="*الغسيل والتجهيز*\n";washes.forEach((x,i)=>s+=`${i+1}- ${x.line||"الماكينة"}: ${x.status||"تم الغسيل"} ${x.notes?"("+x.notes+")":""}.\n`);s+="ـــــــــــــــــــــــــــــــــــــــ\n";}
+let stats=[];if(v("p_handWorkers"))stats.push(`- ${v("p_handWorkers")} (هاند + مستلزمات + تسجيل).`);if(v("p_startWorkers"))stats.push(`- عدد العمال من بداية الوردية = ${v("p_startWorkers")} عامل.`);if(v("p_nightWorkers"))stats.push(`- عدد عمال السهرة = ${v("p_nightWorkers")} عامل.`);if(v("p_metalWorkers"))stats.push(`- ${v("p_metalWorkers")}.`);if(v("p_laborNotes"))stats.push(v("p_laborNotes"));if(stats.length)s+=stats.join("\n")+"\nـــــــــــــــــــــــــــــــــــــــ\n";
+s+="*حضور الوردية*\n";if(v("engineer"))s+=`*${v("engineer")}*\n`;[...checked("p_attendanceContainer"),...extras("p_customAttendees")].forEach(n=>{if(n!==v("engineer"))s+=`*${n}*\n`;});
+}
+$("result").value=s.trim();return s.trim();}
+$("generate").onclick=make;
+$("copy").onclick=async()=>{const t=$("result").value||make();try{await navigator.clipboard.writeText(t);alert("تم نسخ التقرير بنجاح.");}catch(e){$("result").focus();$("result").select();try{document.execCommand("copy");alert("تم نسخ التقرير.");}catch(_){alert("انسخ النص يدويًا.");}}};
+$("share").onclick=async()=>{const t=$("result").value||make();if(navigator.share){try{await navigator.share({title:"تقرير الوردية",text:t});}catch(e){}}else{try{await navigator.clipboard.writeText(t);}catch(e){}window.open("https://wa.me/","_blank");}};
+function seedM(){["m_lineRows","m_receivedRows","m_madeRows","m_prepRows","m_faultRows","m_stockRows","m_washRows"].forEach(id=>$(id).replaceChildren());addRow("m_lineRows","m_line");addRow("m_receivedRows","m_quantity");addRow("m_madeRows","m_quantity");addRow("m_prepRows","m_prep");addRow("m_faultRows","m_fault");addRow("m_stockRows","m_stock");addRow("m_washRows","m_wash");}
+function seedP(){["p_lineRows","p_faultRows","p_washRows"].forEach(id=>$(id).replaceChildren());addRow("p_lineRows","p_line");addRow("p_faultRows","p_fault");addRow("p_washRows","p_wash");}
+$("reset").onclick=()=>{if(!confirm("هل تريد مسح بيانات القسم الحالي فقط؟"))return;if(activeSection==="manufacturing"){seedM();["m_quality","m_notes","m_customAttendees"].forEach(id=>$(id).value="");document.querySelectorAll("#m_attendanceContainer input").forEach(x=>x.checked=false);}else{seedP();["p_startWorkers","p_nightWorkers","p_handWorkers","p_metalWorkers","p_laborNotes","p_customAttendees"].forEach(id=>$(id).value="");document.querySelectorAll("#p_attendanceContainer input").forEach(x=>x.checked=false);} $("result").value="";};
+$("day").value=new Date().toISOString().slice(0,10);seedM();seedP();
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getDatabase, ref, get, set, runTransaction, push, query, orderByChild, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+// أكمل القيم من إعدادات تطبيق الويب ومن صفحة بيانات Realtime Database.
+const firebaseConfig = {
+  apiKey: "AIzaSyDmj3XUUhecuhdFw-2j00A4g1rVJ6SofuI",
+  authDomain: "web-device-learning.firebaseapp.com",
+  databaseURL: "https://web-device-learning-default-rtdb.firebaseio.com",
+  projectId: "web-device-learning",
+  storageBucket: "web-device-learning.firebasestorage.app",
+  messagingSenderId: "666473733342",
+  appId: "1:666473733342:web:acc42d8f346b8886dd364f"
+};
+
+// حساب المسؤول الوحيد الذي حدده صاحب المشروع.
+const ADMIN_UID = "GgSP0k9ZHqSCKRZsdh2cKKgvKLT2";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const $ = id => document.getElementById(id);
+let registrationInProgress = false;
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+function message(id, text, error=false){ const el=$(id); el.textContent=text; el.classList.remove('hidden','error'); if(error) el.classList.add('error'); }
+function authEmail(username){ return username.toLowerCase() + "@web-device-learning.firebaseapp.com"; }
+function cleanUsername(v){ return v.trim().toLowerCase(); }
+function validUsername(v){ return /^[a-z0-9_]{3,24}$/.test(v); }
+function setAuthScreen(screen){ ['loginCard','registerCard','pendingCard','rejectedCard'].forEach(hide); show(screen); }
+function friendlyError(e){
+ const c=e.code||'';
+ if(c.includes('email-already-in-use')) return 'اسم المستخدم مستخدم بالفعل.';
+ if(c.includes('invalid-credential')||c.includes('user-not-found')||c.includes('wrong-password')) return 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+ if(c.includes('weak-password')) return 'كلمة المرور ضعيفة؛ استخدم 8 أحرف على الأقل.';
+ if(c.includes('operation-not-allowed')) return 'فعّل طريقة Email/Password من Firebase Authentication.';
+ if(c.includes('permission-denied')) return 'رفضت قواعد Realtime Database العملية. راجع القواعد وتأكد من نشرها.';
+ if(c.includes('network-request-failed')) return 'تعذر الاتصال. تحقق من الإنترنت وإعدادات Firebase.';
+ return 'تعذر إكمال العملية: '+(e.message||'خطأ غير معروف');
+}
+$('showRegister').onclick=()=>setAuthScreen('registerCard');
+$('showLogin').onclick=()=>setAuthScreen('loginCard');
+$('loginBtn').onclick=async()=>{
+ const username=cleanUsername($('loginUsername').value), password=$('loginPassword').value;
+ if(!validUsername(username)||!password){message('loginMsg','أدخل اسم مستخدم صحيحًا وكلمة المرور.',true);return;}
+ try{await signInWithEmailAndPassword(auth,authEmail(username),password);}
+ catch(e){message('loginMsg',friendlyError(e),true);}
+};
+$('registerBtn').onclick=async()=>{
+ const username=cleanUsername($('regUsername').value), p1=$('regPassword').value, p2=$('regPassword2').value;
+ if(!validUsername(username)){message('registerMsg','اسم المستخدم يجب أن يكون من 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _ دون مسافات.',true);return;}
+ if(p1.length<8){message('registerMsg','كلمة المرور يجب ألا تقل عن 8 أحرف.',true);return;}
+ if(p1!==p2){message('registerMsg','كلمتا المرور غير متطابقتين.',true);return;}
+ try{
+   registrationInProgress=true;
+   const cred=await createUserWithEmailAndPassword(auth,authEmail(username),p1);
+   const usernameRef=ref(db,'usernames/'+username);
+   const reservation=await runTransaction(usernameRef,current=>current===null?{uid:cred.user.uid,username,createdAt:Date.now()}:undefined);
+   if(!reservation.committed) throw new Error('USERNAME_TAKEN');
+   await set(ref(db,'users/'+cred.user.uid),{uid:cred.user.uid,username,role:'user',status:'pending',createdAt:Date.now()});
+   registrationInProgress=false;
+   await signOut(auth);
+   message('registerMsg','تم إنشاء الحساب بنجاح. حسابك الآن بانتظار موافقة المسؤول.');
+   setAuthScreen('loginCard');
+   message('loginMsg','تم استلام طلب التسجيل. يمكنك الدخول بعد موافقة المسؤول.');
+ }catch(e){
+   registrationInProgress=false;
+   if(auth.currentUser && auth.currentUser.uid!==ADMIN_UID){try{await deleteUser(auth.currentUser);}catch(_){} }
+   message('registerMsg',e.message==='USERNAME_TAKEN'?'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.':friendlyError(e),true);
+ }
+};
+async function changeStatus(uid,status){
+ if(!['approved','rejected'].includes(status)||!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return;
+ try{
+  await set(ref(db,'users/'+uid+'/status'),status);
+  await set(ref(db,'users/'+uid+'/reviewedAt'),Date.now());
+  await set(ref(db,'users/'+uid+'/reviewedBy'),ADMIN_UID);
+  message('adminMessage',status==='approved'?'تمت الموافقة على الحساب.':'تم رفض الحساب.');
+  await renderAdmin();
+ }catch(e){message('adminMessage',friendlyError(e),true);}
+}
+async function renderAdmin(){
+ if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return;
+ show('adminPanel');$('usersTableWrap').textContent='جارٍ تحميل الحسابات...';$('logsTableWrap').textContent='جارٍ تحميل السجل...';
+ try{
+  const usersSnap=await get(ref(db,'users'));
+  if(!usersSnap.exists())$('usersTableWrap').textContent='لا توجد حسابات حتى الآن.';
+  else{
+   const table=document.createElement('table');table.className='admin-table';
+   table.innerHTML='<thead><tr><th>اسم المستخدم</th><th>الحالة</th><th>الإجراء</th></tr></thead>';
+   const body=document.createElement('tbody');
+   const users=Object.entries(usersSnap.val()).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+   users.forEach(([uid,u])=>{const tr=document.createElement('tr'),name=document.createElement('td'),status=document.createElement('td'),actions=document.createElement('td');
+    name.textContent=u.username||uid;status.textContent=u.status==='approved'?'مقبول':u.status==='rejected'?'مرفوض':'بانتظار الموافقة';status.className='status-'+(u.status||'pending');
+    if(uid!==ADMIN_UID&&u.role!=='admin'&&u.status!=='approved'){
+     const approve=document.createElement('button');approve.className='primary';approve.textContent='موافقة';approve.style.margin='2px';approve.onclick=()=>changeStatus(uid,'approved');
+     const reject=document.createElement('button');reject.className='del';reject.textContent='رفض';reject.style.margin='2px';reject.onclick=()=>changeStatus(uid,'rejected');actions.append(approve,reject);
+    }else actions.textContent='—';
+    tr.append(name,status,actions);body.append(tr);
+   });table.append(body);$('usersTableWrap').replaceChildren(table);
+  }
+  const logsSnap=await get(query(ref(db,'loginLogs'),orderByChild('at'),limitToLast(50)));
+  if(!logsSnap.exists())$('logsTableWrap').textContent='لا توجد سجلات دخول بعد.';
+  else{
+   const entries=Object.values(logsSnap.val()).sort((a,b)=>(b.at||0)-(a.at||0));
+   const table=document.createElement('table');table.className='admin-table';table.innerHTML='<thead><tr><th>اسم المستخدم</th><th>وقت الدخول</th></tr></thead>';
+   const body=document.createElement('tbody');entries.forEach(x=>{const tr=document.createElement('tr'),n=document.createElement('td'),t=document.createElement('td');n.textContent=x.username||'—';t.textContent=x.at?new Date(x.at).toLocaleString('ar-EG'):'—';tr.append(n,t);body.append(tr);});table.append(body);$('logsTableWrap').replaceChildren(table);
+  }
+ }catch(e){$('usersTableWrap').textContent=friendlyError(e);$('logsTableWrap').textContent='تعذر تحميل السجل.';}
+}
+$('openAdmin').onclick=renderAdmin;
+$('closeAdmin').onclick=()=>hide('adminPanel');
+$('logoutBtn').onclick=$('pendingLogout').onclick=$('rejectedLogout').onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{
+ if(registrationInProgress)return;
+ hide('appShell');hide('adminPanel');
+ if(!user){show('authArea');setAuthScreen('loginCard');return;}
+ if(user.uid===ADMIN_UID){
+  hide('authArea');show('appShell');show('openAdmin');$('welcomeUser').textContent='مرحبًا بك، مسؤول النظام';return;
+ }
+ try{
+  const snap=await get(ref(db,'users/'+user.uid));
+  if(!snap.exists()){await signOut(auth);show('authArea');setAuthScreen('loginCard');message('loginMsg','لم يتم العثور على ملف الحساب. تواصل مع المسؤول.',true);return;}
+  const profile=snap.val();
+  if(profile.status!=='approved'){
+   show('authArea');setAuthScreen(profile.status==='rejected'?'rejectedCard':'pendingCard');return;
+  }
+  hide('authArea');show('appShell');hide('openAdmin');$('welcomeUser').textContent='مرحبًا، '+profile.username;
+  const logRef=push(ref(db,'loginLogs'));
+  await set(logRef,{uid:user.uid,username:profile.username,at:Date.now()});
+ }catch(e){await signOut(auth);show('authArea');setAuthScreen('loginCard');message('loginMsg',friendlyError(e),true);}
+});
+</script>
+
+</body>
+</html>
