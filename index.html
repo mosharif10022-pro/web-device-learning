@@ -50,7 +50,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
 <section id="authArea" class="auth-wrap">
   <div class="auth-card" id="loginCard">
     <h2>تسجيل الدخول</h2><p class="note">أدخل اسم المستخدم وكلمة المرور للوصول إلى نظام التقارير.</p>
-    <label for="loginUsername">اسم المستخدم</label><input id="loginUsername" autocomplete="username" placeholder="اسم المستخدم">
+    <label for="loginUsername">اسم المستخدم أو البريد الإلكتروني للمسؤول</label><input id="loginUsername" autocomplete="username" placeholder="اسم المستخدم أو بريد المسؤول">
     <label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
     <button class="primary" id="loginBtn" style="width:100%">دخول</button>
     <p class="note">ليس لديك حساب؟ <button type="button" class="soft" id="showRegister" style="padding:5px 9px">إنشاء حساب جديد</button></p>
@@ -245,10 +245,22 @@ function friendlyError(e){
 }
 $('showRegister').onclick=()=>setAuthScreen('registerCard');
 $('showLogin').onclick=()=>setAuthScreen('loginCard');
+const ADMIN_EMAIL = "MO.Web@mosh.com";
 $('loginBtn').onclick=async()=>{
- const username=cleanUsername($('loginUsername').value), password=$('loginPassword').value;
- if(!validUsername(username)||!password){message('loginMsg','أدخل اسم مستخدم صحيحًا وكلمة المرور.',true);return;}
- try{await signInWithEmailAndPassword(auth,authEmail(username),password);}
+ const loginValue=$('loginUsername').value.trim(), password=$('loginPassword').value;
+ if(!loginValue||!password){message('loginMsg','أدخل اسم المستخدم أو بريد المسؤول وكلمة المرور.',true);return;}
+ let email;
+ if(loginValue.includes('@')){
+  if(loginValue.toLowerCase()!==ADMIN_EMAIL.toLowerCase()){
+   message('loginMsg','استخدم اسم المستخدم الخاص بالحساب، أو البريد الإلكتروني المخصص للمسؤول فقط.',true);return;
+  }
+  email=ADMIN_EMAIL;
+ }else{
+  const username=cleanUsername(loginValue);
+  if(!validUsername(username)){message('loginMsg','اسم المستخدم يجب أن يكون من 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _ دون مسافات.',true);return;}
+  email=authEmail(username);
+ }
+ try{await signInWithEmailAndPassword(auth,email,password);}
  catch(e){message('loginMsg',friendlyError(e),true);}
 };
 $('registerBtn').onclick=async()=>{
